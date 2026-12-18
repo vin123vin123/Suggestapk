@@ -5,6 +5,7 @@ from collections import Counter
 from PIL import Image as PILImage
 
 from kivy.app import App
+from kivy.utils import platform
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.image import Image
 from kivy.uix.scatter import Scatter
@@ -52,7 +53,6 @@ class ImageViewerApp(App):
         self.scatter.add_widget(self.img)
         viewer_area.add_widget(self.scatter)
 
-        # Keep scatter size matched to viewer_area
         viewer_area.bind(size=self._update_scatter_size, pos=self._update_scatter_pos)
         root.add_widget(viewer_area)
 
@@ -125,6 +125,24 @@ class ImageViewerApp(App):
         self.load_samples()
 
         return root
+
+    def on_start(self):
+        self.request_android_storage_permissions()
+
+    def request_android_storage_permissions(self):
+        if platform == "android":
+            try:
+                from android.permissions import request_permissions, Permission
+                perms = [
+                    Permission.READ_EXTERNAL_STORAGE,
+                    Permission.WRITE_EXTERNAL_STORAGE,
+                ]
+                # Android 13+ (API 33+) granular media permission
+                if hasattr(Permission, "READ_MEDIA_IMAGES"):
+                    perms.append(Permission.READ_MEDIA_IMAGES)
+                request_permissions(perms)
+            except Exception as e:
+                self.lbl.text = f"Perm Error: {e}"
 
     def _update_scatter_size(self, instance, value):
         self.scatter.size = value
@@ -233,11 +251,19 @@ class ImageViewerApp(App):
             self.lbl.text = "sample_images folder not found"
 
     def open_folder(self, instance):
+        self.request_android_storage_permissions()
         start_path = "/storage/emulated/0" if os.path.exists("/storage/emulated/0") else os.path.expanduser("~")
         content = BoxLayout(orientation="vertical", spacing=10)
         fc = FileChooserListView(
             path=start_path,
-            filters=["*.png", "*.jpg", "*.jpeg", "*.gif", "*.bmp", "*.webp"],
+            filters=[
+                "*.png", "*.PNG",
+                "*.jpg", "*.JPG",
+                "*.jpeg", "*.JPEG",
+                "*.gif", "*.GIF",
+                "*.bmp", "*.BMP",
+                "*.webp", "*.WEBP",
+            ],
         )
         btn_select = Button(text="Select Folder / Image", size_hint_y=None, height=50)
         content.add_widget(fc)
@@ -258,14 +284,13 @@ class ImageViewerApp(App):
         exts = (".png", ".jpg", ".jpeg", ".gif", ".bmp", ".webp")
         try:
             self.images = sorted(
-                [os.path.join(folder, f) for f in os.listdir(folder)
-                 if f.lower().endswith(exts)]
-            )
+[os.path.join(folder, f) for f in os.listdir(folder)
+            if f.lower().endswith(exts)]
+)
         except PermissionError:
-            self.lbl.text = "Permission denied for this folder"
-            return
-
-        self.current_index = 0
+        	self.lbl.text = "Permission denied: allow Photos/Storage in Settings"
+        	return
+        	self.current_index = 0
         if self.images:
             self.show_image()
         else:
@@ -296,3 +321,4 @@ class ImageViewerApp(App):
 if __name__ == "__main__":
 	
 	ImageViewerApp().run()
+

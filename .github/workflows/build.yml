@@ -32,14 +32,19 @@ jobs:
           pip install buildozer cython==0.29.36
 
       - name: Install Android Build-Tools (fixes AIDL missing)
-        run: |
-          mkdir -p ~/.buildozer/android/platform/android-sdk/cmdline-tools
-          wget -q https://google.com -O cmdtools.zip
-          unzip -q cmdtools.zip -d ~/.buildozer/android/platform/android-sdk/cmdline-tools
-          mv ~/.buildozer/android/platform/android-sdk/cmdline-tools/cmdline-tools ~/.buildozer/android/platform/android-sdk/cmdline-tools/latest
-          yes | ~/.buildozer/android/platform/android-sdk/cmdline-tools/latest/bin/sdkmanager --licenses
-          ~/.buildozer/android/platform/android-sdk/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+        run: |- name: Setup Android SDK Command-Line Tools & Build-Tools
+  run: |
+    rm -rf ~/.buildozer/android/platform/android-sdk/cmdline-tools cmdtools.zip
+    mkdir -p ~/.buildozer/android/platform/android-sdk/cmdline-tools
+    curl --fail --location "https://dl.google.com/android/repository/commandlinetools-linux-15859902_latest.zip" -o cmdtools.zip
+    unzip -q cmdtools.zip -d ~/.buildozer/android/platform/android-sdk/cmdline-tools
+    mv ~/.buildozer/android/platform/android-sdk/cmdline-tools/cmdline-tools ~/.buildozer/android/platform/android-sdk/cmdline-tools/latest
+    rm -f cmdtools.zip
+    yes | ~/.buildozer/android/platform/android-sdk/cmdline-tools/latest/bin/sdkmanager --licenses
+    ~/.buildozer/android/platform/android-sdk/cmdline-tools/latest/bin/sdkmanager "build-tools;34.0.0" "platform-tools"
 
+
+          
       - name: Build Debug APK
         run: |
           buildozer -v android debug
